@@ -103,6 +103,14 @@ spec:
         # Home Temporal via home-tunnel-proxy (pinned to the WireGuard node).
         - name: TEMPORAL_ADDRESS
           value: "home-tunnel-proxy.default.svc.cluster.local:7233"
+        - name: TYPESENSE_URL
+          value: "http://home-tunnel-proxy.default.svc.cluster.local:8108"
+        - name: TYPESENSE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: typesense
+              key: api-key
+              optional: true
 
         resources:
           requests:
