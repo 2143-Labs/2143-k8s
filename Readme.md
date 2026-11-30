@@ -219,12 +219,18 @@ What uses it:
 | DO → home | `192.168.6.31:8333` — Seaweed S3 (plain HTTP, SigV4) | home-tunnel-proxy (Service home-tunnel-proxy:8333) |
 | DO → home | `192.168.6.34:8108` — Typesense (plain HTTP, API key) | home-tunnel-proxy (Service home-tunnel-proxy:8108) |
 | DO → home | `192.168.5.36:5432` — closet PostgreSQL | nothing right now (the `openfront-pro*` deployments are scaled to 0) |
-| home → DO | `10.99.0.2:32040` — MongoDB via Service `mongo-tunnel` | the home cluster's Temporal worker (`worker-uri`); see [MongoDB access](#mongodb-access) |
+| home → DO | `10.99.0.2:32040` — MongoDB via Service `mongo-tunnel` | the home cluster's Temporal worker (`worker-uri`) and the home `john2143-com` web pod; see [MongoDB access](#mongodb-access) |
 
 The router-side forward ACL permits only the DO → home destinations above and
 drops and logs everything else arriving from the tunnel, so a new DO → home use
 needs a router rule as well as a change here. `wg0` is masqueraded, so every
 pod here reaches home as `10.99.0.2`.
+
+home → DO works only while no home node has its own connected route for `10.99.0.0/24`. A
+host-local link on that subnet (the MacBook cable used it until 2026-11-30) sends `10.99.0.2` out
+of that port instead of to the router, and pods on that node fail to reach `10.99.0.2:32040`
+(`ECONNREFUSED` / `No route to host`). On the node, `ip route get 10.99.0.2` must say
+`via 192.168.5.1`.
 
 Verify:
 
