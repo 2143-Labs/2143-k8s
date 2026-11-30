@@ -1,6 +1,6 @@
 # TCP proxy pinned to the WireGuard node. Only that node (wireguard-doks, hostNetwork)
 # has routes to 192.168.6.0/24, so every DO pod reaches home Temporal and Seaweed S3
-# through this Service. The router accepts only tunnel -> .6.20:7233 and .6.31:8333.
+# through this Service. The router accepts only tunnel -> .6.20:7233, .6.31:8333 and .6.34:8108.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -25,6 +25,11 @@ data:
       default_backend seaweed
     backend seaweed
       server home 192.168.6.31:8333 check inter 10s
+    frontend typesense
+      bind :8108
+      default_backend typesense
+    backend typesense
+      server home 192.168.6.34:8108 check inter 10s
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -62,6 +67,9 @@ spec:
           protocol: TCP
         - containerPort: 8333
           name: s3
+          protocol: TCP
+        - containerPort: 8108
+          name: typesense
           protocol: TCP
         volumeMounts:
         - mountPath: /usr/local/etc/haproxy
@@ -104,4 +112,8 @@ spec:
   - name: s3
     port: 8333
     targetPort: 8333
+    protocol: TCP
+  - name: typesense
+    port: 8108
+    targetPort: 8108
     protocol: TCP

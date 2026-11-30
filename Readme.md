@@ -217,6 +217,7 @@ What uses it:
 |---|---|---|
 | DO → home | `192.168.6.20:7233` — Temporal frontend (plaintext gRPC) | home-tunnel-proxy (Service home-tunnel-proxy:7233) |
 | DO → home | `192.168.6.31:8333` — Seaweed S3 (plain HTTP, SigV4) | home-tunnel-proxy (Service home-tunnel-proxy:8333) |
+| DO → home | `192.168.6.34:8108` — Typesense (plain HTTP, API key) | home-tunnel-proxy (Service home-tunnel-proxy:8108) |
 | DO → home | `192.168.5.36:5432` — closet PostgreSQL | nothing right now (the `openfront-pro*` deployments are scaled to 0) |
 | home → DO | `10.99.0.2:32040` — MongoDB via Service `mongo-tunnel` | the home cluster's Temporal worker (`worker-uri`); see [MongoDB access](#mongodb-access) |
 
