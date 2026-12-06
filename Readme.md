@@ -276,10 +276,19 @@ and on pushes to `Dockerfile.tor`:
 2. Pushes to `ghcr.io/2143-labs/tor` with a run-number tag + `:latest`
 3. Updates the pin in `overlays/prod/kustomization.yaml` (the root kustomization —
    `images:` declared in `base/` are ignored at render time) and commits
+4. Waits up to 10 minutes for the `Flux/prod` commit status on that bump commit
+   to report success
 
-The workflow fails if the new tag doesn't land or the rendered output isn't
-pinned to it. Flux sees the commit, syncs, and the `Recreate` strategy rolls out
-a new pod.
+The workflow fails if the new tag doesn't land, the rendered output isn't
+pinned to it, or prod never converges. Flux sees the commit, syncs, and the
+`Recreate` strategy rolls out a new pod.
+
+Step 4 exists because steps 1–3 stay green even when the rollout cannot happen.
+On 2026-11-18 a node restart left `tor-middle` with no node it fit on (the
+single `pool-medium` node was already ~1.5 of 1.9 CPU requested), so it sat
+`Pending` while four weekly runs reported success. `tor.yml` cannot see the
+cluster; it reads the `Flux/prod` status that Flux publishes from its own health
+checks, which include `tor-middle`.
 
 ### Labs site — automatic promotion
 
@@ -312,6 +321,11 @@ promotion job fails.
 | Exit policy | `reject *:*` (middle relay only) |
 
 Config: `base/deployment-tor.yaml` + `base/kustomization.yaml`
+
+CPU request is `250m` on purpose. The pod is pinned to `pool-medium`, a single
+`s-2vcpu-4gb` node with ~1.9 CPU allocatable, and the rest of the cluster claims
+~1.5 CPU there. A larger request leaves tor `Pending` forever — the limit
+(`1500m`) is unchanged, so a running relay is unaffected.
 
 Image: `ghcr.io/2143-labs/tor` — built from `Dockerfile.tor`
 

@@ -36,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      statuses: read
     steps:
       - uses: actions/checkout@v4
 
@@ -68,3 +69,31 @@ jobs:
       - name: Fail if bump did not commit
         if: steps.auto-commit.outputs.changes_detected == 'false'
         run: exit 1
+
+      # A built image and a pinned tag say nothing about whether the rollout
+      # landed: on 2026-11-18 a node restart left tor-middle with no node it
+      # fits on, and every weekly run kept reporting success while the relay
+      # was down. Flux only marks prod Ready when its health checks pass, and
+      # mirrors that as a Flux/prod commit status on the bump commit, so wait
+      # for that status instead of trusting the pin alone.
+      - name: Wait for Flux to report prod converged
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "waiting on the Flux/prod status for bump commit $sha"
+          status=""
+          for _ in $(seq 1 40); do
+            status=$(gh api "repos/${{ github.repository }}/commits/$sha/statuses" \
+              -q '([.[] | select(.context == "Flux/prod")][0] // {}) | "\(.state // "none"): \(.description // "")"' \
+              2>/dev/null || true)
+            case "$status" in
+              success:*)
+                echo "Flux/prod reports $status"
+                exit 0
+                ;;
+            esac
+            sleep 15
+          done
+          echo "Flux/prod never reported success for $sha within 10 minutes (last: ${status:-no status posted})" >&2
+          exit 1
