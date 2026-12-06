@@ -61,7 +61,11 @@ spec:
         resources:
           requests:
             memory: "512Mi"
-            cpu: "500m"
+            # pool-medium is a single s-2vcpu-4gb node (~1.9 CPU allocatable)
+            # and the rest of the cluster already claims ~1.5 CPU there, so a
+            # 500m request leaves the pod unschedulable and it sits Pending.
+            # The limit below is unchanged: tor still bursts to 1500m.
+            cpu: "250m"
           limits:
             memory: "1Gi"
             cpu: "1500m"
