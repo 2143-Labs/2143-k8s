@@ -14,9 +14,7 @@ resources:
 - httproute.yaml
 - endpoint-base.yaml
 - client-settings-policy.yaml
-- deployments-derp.yaml
 - deployment-tor.yaml
-- tailscale-exit.yaml
 - wireguard-doks.yaml
 - home-tunnel-proxy.yaml
 - service-mongo-tunnel.yaml
