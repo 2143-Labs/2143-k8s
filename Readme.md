@@ -9,8 +9,6 @@ is defined as code — Git is the source of truth, FluxCD handles reconciliation
 |---|---|
 | **john2143.com** | Image host (ghcr.io/john2143/john2143.com) |
 | **Tor middle relay** | `2143Me` — non-exit relay on port 30901 |
-| **Tailscale exit node** | VPN exit for tailnet |
-| **DERP relay** | Tailscale DERP server |
 | **OpenFrontPro** | API + Discord bot |
 | **labs.2143.me** | Static site — image built by [2143-Labs/site](https://github.com/2143-Labs/site) |
 | **home-tunnel-proxy** | haproxy pinned to the WireGuard node: home Temporal :7233 and Seaweed S3 :8333 |
@@ -23,9 +21,8 @@ is defined as code — Git is the source of truth, FluxCD handles reconciliation
 ```
 .
 ├── base/                   # Shared Kustomize base layer
-│   ├── deployments.yaml    # john2143-com, tailscale-exit
+│   ├── deployments.yaml    # john2143-com
 │   ├── deployment-tor.yaml
-│   ├── deployments-derp.yaml
 │   ├── deployments-openfrontpro.yaml
 │   ├── deployments-openfront-discordbot.yaml
 │   ├── gateway.yaml        # nginx-gateway-fabric Gateway
@@ -96,7 +93,7 @@ no Gateway or Certificate change is needed either way.
 Push to main  →  FluxCD sources the repo (1m interval)
               →  Kustomize builds overlays/prod
               →  Applies to cluster
-              →  Health checks: john2143-com, tor-middle, tailscale-exit
+              →  Health checks: john2143-com, tor-middle, labs-site
 ```
 
 Every commit to `main` gets a `Flux/prod` status on GitHub — pending during
@@ -305,10 +302,13 @@ private half must match a public deploy key registered with write access on
 `2143-k8s`. No key material lives in either repo; without the secret the
 promotion job fails.
 
-### DERP relay
+### DERP relay (image only, nothing deploys it)
 
 [`.github/workflows/derper.yml`](.github/workflows/derper.yml) builds on pushes to
-`Dockerfile.derper`. Pushes `ghcr.io/2143-labs/derper:latest`.
+`Dockerfile.derper` and pushes `ghcr.io/2143-labs/derper:latest`. The workload that
+consumed it was removed on 2026-12-07: DERP region 900 was retired and the tailnet's
+relays now run as host services on the platform edges (901 `s1`, 902 `plat-nyc`,
+903 `plat-bos`). The image and workflow are kept; no manifest references them.
 
 ## Tor middle relay
 
