@@ -12,7 +12,6 @@ resources:
 #- path: loadbalancer.yaml
 patches:
 - path: gateway.yaml
-- path: deployment.yaml
 - path: httproute.yaml
 # FluxCD migration complete — deployed via flux-system bootstrap
 
