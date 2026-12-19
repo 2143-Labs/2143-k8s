@@ -28,7 +28,7 @@ images:
   newTag: "37"
 - name: imagehost:latest
   newName: ghcr.io/john2143/john2143.com
-  newTag: "244"
+  newTag: "246"
 - name: openfrontpro-sim:latest
   newName: ghcr.io/2143-labs/openfrontpro-sim
   newTag: openfrontpro-latest
