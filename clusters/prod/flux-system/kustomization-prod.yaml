@@ -13,10 +13,6 @@ spec:
   healthChecks:
     - apiVersion: apps/v1
       kind: Deployment
-      name: john2143-com
-      namespace: default
-    - apiVersion: apps/v1
-      kind: Deployment
       name: tor-middle
       namespace: default
     - apiVersion: apps/v1
