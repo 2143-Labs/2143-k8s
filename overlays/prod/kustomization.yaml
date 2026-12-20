@@ -6,7 +6,6 @@ resources:
 - cluster-issuer.yaml
 - certs.yaml
 - https-redirect.yaml
-- deployment-redirector.yaml
 #- misskey.yaml
 #- path: loadbalancer.yaml
 patches:
