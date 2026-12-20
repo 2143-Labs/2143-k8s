@@ -6,7 +6,6 @@ namespace: default
 #- github.com/nginxinc/nginx-gateway-fabric/config/crd/gateway-api/experimental
 #- openfront-pro-timeouts-proxy.yaml
 resources:
-- deployments.yaml
 - deployment-labs-site.yaml
 - deployments-openfrontpro.yaml
 - deployments-openfront-discordbot.yaml
@@ -17,7 +16,6 @@ resources:
 - deployment-tor.yaml
 - wireguard-doks.yaml
 - home-tunnel-proxy.yaml
-- service-mongo-tunnel.yaml
 - node-exporter.yaml
 - alloy.yaml
 # Add the crds for gateway api
