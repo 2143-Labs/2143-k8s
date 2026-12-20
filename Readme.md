@@ -202,6 +202,7 @@ network without any of them being exposed to the internet:
 | Private key | hand-applied Secret `wireguard-doks-key` (never in git — this repo is public) |
 | Router public key | `26mSa5AF67ZCYagY8TBwlMLSo1YkQLUKAUjJajBwEgQ=` — pinned in `base/wireguard-doks.yaml`; rotated 2026-09-24. Rotating the router key means changing it there in the same minute, or the tunnel stays down |
 | Liveness | `persistent-keepalive 25`; the router peer is `2143-k8s cluster: postgres client + tunnel` |
+| Placement | pinned to `pool-medium`. `home-tunnel-proxy` and `alloy` follow it through `podAffinity`, and `pool-small` has no CPU left for them. Moving it needs no router change, since the cluster dials out |
 
 Deliberately absent: any default route. `allowed-ips` lists home prefixes only,
 so a broken tunnel cannot blackhole the node's own egress. The keepalive is
