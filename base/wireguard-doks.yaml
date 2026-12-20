@@ -16,6 +16,11 @@ spec:
     spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
+      # home-tunnel-proxy and alloy require this node (podAffinity), and pool-small
+      # (s-1vcpu-2gb) has no CPU left for them. Unpinned, the 2026-12-13 DOKS
+      # auto-upgrade put this pod on pool-small and both sat Pending for six days.
+      nodeSelector:
+        doks.digitalocean.com/node-pool: pool-medium
       containers:
       - name: wireguard
         image: alpine:3.21
