@@ -5,14 +5,12 @@ resources:
 - https://github.com/kubernetes/kube-state-metrics/examples/standard
 - cluster-issuer.yaml
 - certs.yaml
-- pvc.yaml
 - https-redirect.yaml
 - deployment-redirector.yaml
 #- misskey.yaml
 #- path: loadbalancer.yaml
 patches:
 - path: gateway.yaml
-- path: httproute.yaml
 # FluxCD migration complete — deployed via flux-system bootstrap
 
 
@@ -26,9 +24,6 @@ images:
 - name: ghcr.io/2143-labs/tor:latest
   newName: ghcr.io/2143-labs/tor
   newTag: "37"
-- name: imagehost:latest
-  newName: ghcr.io/john2143/john2143.com
-  newTag: "246"
 - name: openfrontpro-sim:latest
   newName: ghcr.io/2143-labs/openfrontpro-sim
   newTag: openfrontpro-latest

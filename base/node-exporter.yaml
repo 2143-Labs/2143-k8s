@@ -6,7 +6,8 @@
 # both had to run side by side during the cutover. 9101 is permanent.
 #
 # Not exposed outside the cluster: the Service is ClusterIP, and DOKS publishes
-# only NodePort Services to the internet (see service-mongo-tunnel.yaml).
+# only NodePort Services to the internet (DOKS opens every NodePort to
+# 0.0.0.0/0 in its managed cloud firewall).
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
