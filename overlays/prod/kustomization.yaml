@@ -23,6 +23,9 @@ images:
 - name: ghcr.io/2143-labs/tor:latest
   newName: ghcr.io/2143-labs/tor
   newTag: "37"
+- name: imagehost:latest
+  newName: ghcr.io/john2143/john2143.com
+  newTag: "248"
 - name: openfrontpro-sim:latest
   newName: ghcr.io/2143-labs/openfrontpro-sim
   newTag: openfrontpro-latest
