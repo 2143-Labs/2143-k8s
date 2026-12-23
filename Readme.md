@@ -29,7 +29,6 @@ is defined as code — Git is the source of truth, FluxCD handles reconciliation
 │   ├── httproute.yaml
 │   ├── wireguard-doks.yaml # WireGuard client into the home network
 │   ├── home-tunnel-proxy.yaml  # haproxy on the WireGuard node: home Temporal + Seaweed S3
-│   ├── service-mongo-tunnel.yaml  # MongoDB for home, tunnel-only (externalIP 10.99.0.2)
 │   ├── node-exporter.yaml  # host metrics on :9101, scraped by alloy
 │   ├── alloy.yaml          # all DOKS metrics + logs -> home Mimir/Loki over WireGuard
 │   ├── deployment-labs-site.yaml  # labs.2143.me static site
@@ -217,18 +216,11 @@ What uses it:
 | DO → home | `192.168.6.31:8333` — Seaweed S3 (plain HTTP, SigV4) | home-tunnel-proxy (Service home-tunnel-proxy:8333) |
 | DO → home | `192.168.6.34:8108` — Typesense (plain HTTP, API key) | home-tunnel-proxy (Service home-tunnel-proxy:8108) |
 | DO → home | `192.168.5.36:5432` — closet PostgreSQL | nothing right now (the `openfront-pro*` deployments are scaled to 0) |
-| home → DO | `10.99.0.2:32040` — MongoDB via Service `mongo-tunnel` | the home cluster's Temporal worker (`worker-uri`) and the home `john2143-com` web pod; see [MongoDB access](#mongodb-access) |
 
 The router-side forward ACL permits only the DO → home destinations above and
 drops and logs everything else arriving from the tunnel, so a new DO → home use
 needs a router rule as well as a change here. `wg0` is masqueraded, so every
 pod here reaches home as `10.99.0.2`.
-
-home → DO works only while no home node has its own connected route for `10.99.0.0/24`. A
-host-local link on that subnet (the MacBook cable used it until 2026-11-30) sends `10.99.0.2` out
-of that port instead of to the router, and pods on that node fail to reach `10.99.0.2:32040`
-(`ECONNREFUSED` / `No route to host`). On the node, `ip route get 10.99.0.2` must say
-`via 192.168.5.1`.
 
 Verify:
 
@@ -239,27 +231,16 @@ kubectl -n default logs deploy/wireguard-doks --tail=5
 
 ## MongoDB access
 
-MongoDB is **not** reachable from the internet. Its only non-cluster path is
-`base/service-mongo-tunnel.yaml`: Service `mongo-tunnel`, `type: ClusterIP`
-with `externalIPs: [10.99.0.2]`, port `32040` → `27017`. `10.99.0.2` is the
-`wg0` address `wireguard-doks` puts on the node and is not routable from the
-internet, so outside the cluster only the tunnel above reaches it.
+MongoDB does not run on DOKS any more. It runs on the platform cluster
+(`cloud-argo` `platform/mongo`), and home reaches it over `wg-platform`
+(argo `docs/network-edge.md`, "WireGuard links"); nothing in this cluster
+serves it.
 
-| From | Address |
-|---|---|
-| Home LAN / home cluster | `10.99.0.2:32040` (over the tunnel) |
-| In-cluster | `mongo:27017` (`server-uri`) |
-
-**Do not add a NodePort for Mongo.** DOKS opens every `type: NodePort`
+**Do not add a NodePort for a database on DOKS.** DOKS opens every `type: NodePort`
 Service's nodePort to `0.0.0.0/0` in its managed cloud firewall. The previous
 `mongo-nodeport` Service did exactly that: until 2026-09-24 MongoDB answered on
-`161.35.58.72:32040` from the internet. With the NodePort gone, DOKS removed
-the 32040 rule by itself and the port times out from outside. The
-`mongo.john2143.com` record and its DDNS CronJob are gone too.
-
-The `worker-uri` key that home workloads consume is composed in
-`workloads/secrets/default-mongo-creds.yaml` in the `argo` repo, pointing at the
-tunnel address; the credentials still come from OpenBao.
+`161.35.58.72:32040` from the internet. The `mongo.john2143.com` record and its
+DDNS CronJob are gone too.
 
 ## CI/CD
 
