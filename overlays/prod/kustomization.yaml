@@ -17,15 +17,12 @@ images:
 - name: bot:latest
   newName: ghcr.io/2143-labs/openfront-api-discordbot
   newTag: openfront-api-discordbot-latest
-- name: ghcr.io/2143-labs/site:latest
-  newName: ghcr.io/2143-labs/site
+- name: git.2143.me/2143-labs/site:latest
+  newName: git.2143.me/2143-labs/site
   newTag: "9"
-- name: ghcr.io/2143-labs/tor:latest
-  newName: ghcr.io/2143-labs/tor
+- name: git.2143.me/2143-labs/tor:latest
+  newName: git.2143.me/2143-labs/tor
   newTag: "37"
-- name: imagehost:latest
-  newName: ghcr.io/john2143/john2143.com
-  newTag: "254"
 - name: openfrontpro-sim:latest
   newName: ghcr.io/2143-labs/openfrontpro-sim
   newTag: openfrontpro-latest

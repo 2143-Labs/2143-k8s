@@ -1,0 +1,16 @@
+name: Deploy Status
+on:
+  push:
+    branches: [main]
+
+jobs:
+  pending:
+    runs-on: [self-hosted, nixos]
+    steps:
+      - name: Set pending deploy status
+        run: |
+          curl -fsS -o /dev/null -X POST \
+            -H "Authorization: token $GITHUB_TOKEN" \
+            -H "Content-Type: application/json" \
+            "https://git.2143.me/api/v1/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -d '{"state":"pending","context":"Flux/prod","description":"Waiting for Flux reconciliation..."}'

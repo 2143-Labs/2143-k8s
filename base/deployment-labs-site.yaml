@@ -24,7 +24,7 @@ spec:
       - name: labs-site
         # The page itself is built and published by 2143-Labs/site. The tag is
         # pinned in overlays/prod/kustomization.yaml; bump it after a site build.
-        image: ghcr.io/2143-labs/site:latest
+        image: git.2143.me/2143-labs/site:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8080

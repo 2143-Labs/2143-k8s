@@ -5,6 +5,6 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1m
-  url: https://github.com/2143-Labs/2143-k8s.git
+  url: https://git.2143.me/2143-Labs/2143-k8s.git
   ref:
     branch: main
