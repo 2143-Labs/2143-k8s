@@ -10,7 +10,7 @@ is defined as code — Git is the source of truth, FluxCD handles reconciliation
 | **john2143.com** | Image host (ghcr.io/john2143/john2143.com) |
 | **Tor middle relay** | `2143Me` — non-exit relay on port 30901 |
 | **OpenFrontPro** | API + Discord bot |
-| **labs.2143.me** | Static site — image built by [2143-Labs/site](https://github.com/2143-Labs/site) |
+| **labs.2143.me** | Static site — image built by [2143-Labs/site](https://git.2143.me/2143-Labs/site) |
 | **home-tunnel-proxy** | haproxy pinned to the WireGuard node: home Temporal :7233 and Seaweed S3 :8333 |
 | **alloy** | DOKS metrics and pod/ingress logs to home Mimir and Loki over WireGuard (Tor excluded) |
 | **node-exporter** | DOKS host metrics on :9101 (replaces the helm-owned one) |
@@ -39,28 +39,28 @@ is defined as code — Git is the source of truth, FluxCD handles reconciliation
 │   ├── gotk-components.yaml    # Flux controllers (source, kustomize, notification)
 │   ├── gitrepository.yaml      # Git source definition
 │   ├── kustomization-prod.yaml # Syncs overlays/prod every 1m
-│   ├── notification-provider.yaml  # GitHub commit status provider
+│   ├── notification-provider.yaml  # Forgejo commit status provider
 │   └── notification-alert.yaml     # Alerts on prod Kustomization events
 ├── Dockerfile.tor          # Tor relay image
 ├── Dockerfile.derper       # DERP relay image
-└── .github/workflows/      # CI: image builds, deploy status
+└── .forgejo/workflows/     # CI: image builds, deploy status
 ```
 
 ## Static site — labs.2143.me
 
 The page is built and published by
-[**2143-Labs/site**](https://github.com/2143-Labs/site); this repo only runs it.
+[**2143-Labs/site**](https://git.2143.me/2143-Labs/site); this repo only runs it.
 
 | Piece | Where |
 |---|---|
-| Content and image build | `2143-Labs/site` → `ghcr.io/2143-labs/site` |
+| Content and image build | `2143-Labs/site` → `git.2143.me/2143-labs/site` |
 | Workload | `base/deployment-labs-site.yaml` — `labs-site` Deployment + Service (80 → 8080) |
 | Routing | `base/httproute.yaml` — `labs-site` HTTPRoute, hostname `labs.2143.me` |
 | Image pin | `overlays/prod/kustomization.yaml` |
 | TLS | the existing `*.2143.me` wildcard listener and certificate — nothing to add |
 
 Push to `site/main`: its workflow smoke-tests and publishes
-`ghcr.io/2143-labs/site:<run_number>` and `:latest`, then promotes the run-number
+`git.2143.me/2143-labs/site:<run_number>` and `:latest`, then promotes the run-number
 tag by changing only the production site `newTag` here. Flux reconciles that
 commit; a failed build or promotion leaves the current pin unchanged. Manual
 `workflow_dispatch` builds and publishes without promoting. New pages need no
@@ -77,7 +77,7 @@ emptyDir — so the image must keep `nginx-unprivileged` as its base.
 To preview locally:
 
 ```bash
-git clone https://github.com/2143-Labs/site && cd site
+git clone https://git.2143.me/2143-Labs/site && cd site
 docker build -t site . && docker run --rm -p 8080:8080 site
 ```
 
@@ -246,13 +246,13 @@ DDNS CronJob are gone too.
 
 ### Tor relay — weekly rebuilds
 
-[`.github/workflows/tor.yml`](.github/workflows/tor.yml) runs every Monday at 6am UTC
+[`.forgejo/workflows/tor.yml`](.forgejo/workflows/tor.yml) runs every Monday at 6am UTC
 and on pushes to `Dockerfile.tor`:
 
 1. Builds a fresh Tor image from `debian:stable-slim` + the Tor Project APT repo
    (builds with `--no-cache`, so `apt` always re-queries the Tor repo — cached
    layers are never reused)
-2. Pushes to `ghcr.io/2143-labs/tor` with a run-number tag + `:latest`
+2. Pushes to `git.2143.me/2143-labs/tor` with a `1000 + run number` tag + `:latest`
 3. Updates the pin in `overlays/prod/kustomization.yaml` (the root kustomization —
    `images:` declared in `base/` are ignored at render time) and commits
 4. Waits up to 10 minutes for the `Flux/prod` commit status on that bump commit
@@ -279,15 +279,13 @@ and verifies the rendered image before committing; Flux then reconciles the
 commit. A failed promotion leaves the current pin unchanged, while a manual
 `workflow_dispatch` publishes an image without promoting it.
 
-Promotion requires `DEPLOY_KEY_2143_K8S` in the `site` Actions secrets: its
-private half must match a public deploy key registered with write access on
-`2143-k8s`. No key material lives in either repo; without the secret the
-promotion job fails.
+Promotion uses no stored key: the `site` job pushes here with its own OIDC token, which Forgejo
+accepts through the Authorized Integration `site-fj` (argo `scripts/forgejo-ci-integrations.sh`).
 
 ### DERP relay (image only, nothing deploys it)
 
-[`.github/workflows/derper.yml`](.github/workflows/derper.yml) builds on pushes to
-`Dockerfile.derper` and pushes `ghcr.io/2143-labs/derper:latest`. The workload that
+[`.forgejo/workflows/derper.yml`](.forgejo/workflows/derper.yml) builds on pushes to
+`Dockerfile.derper` and pushes `git.2143.me/2143-labs/derper:latest`. The workload that
 consumed it was removed on 2026-12-07: DERP region 900 was retired and the tailnet's
 relays now run as host services on the platform edges (901 `s1`, 902 `plat-nyc`,
 903 `plat-bos`). The image and workflow are kept; no manifest references them.
@@ -309,7 +307,7 @@ CPU request is `250m` on purpose. The pod is pinned to `pool-medium`, a single
 ~1.5 CPU there. A larger request leaves tor `Pending` forever — the limit
 (`1500m`) is unchanged, so a running relay is unaffected.
 
-Image: `ghcr.io/2143-labs/tor` — built from `Dockerfile.tor`
+Image: `git.2143.me/2143-labs/tor` — built from `Dockerfile.tor`
 
 Relay status: https://metrics.torproject.org/rs.html#details/6E00E3C03DBDF4FE99F0324337954D458F13DB9A
 

@@ -1,11 +1,11 @@
 apiVersion: notification.toolkit.fluxcd.io/v1beta3
 kind: Provider
 metadata:
-  name: github-status
+  name: forgejo-status
   namespace: flux-system
 spec:
-  type: github
-  address: https://github.com/2143-Labs/2143-k8s
+  type: gitea
+  address: https://git.2143.me/2143-Labs/2143-k8s
   secretRef:
-    name: github-token
+    name: forgejo-token
   commitStatusExpr: "'Flux/prod'"

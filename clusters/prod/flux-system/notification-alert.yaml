@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   providerRef:
-    name: github-status
+    name: forgejo-status
   eventSources:
     - kind: Kustomization
       name: prod

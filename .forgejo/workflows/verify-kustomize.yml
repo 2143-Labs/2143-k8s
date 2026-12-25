@@ -8,18 +8,20 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 15
+    # A fork's code must not run on the self-hosted runner.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Install kustomize
-        run: |
-          curl -sL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.6.0/kustomize_v5.6.0_linux_amd64.tar.gz" | sudo tar xz -C /usr/local/bin
+      - uses: actions/checkout@v7
       - name: Build and assert image pins
         run: |
-          kustomize build overlays/prod > /tmp/render.yaml
-          python3 - <<'EOF'
-          import re, sys
-          render = open('/tmp/render.yaml').read()
+          set -euo pipefail
+          export RENDER="$RUNNER_TEMP/render.yaml"
+          nix shell nixpkgs#kustomize -c kustomize build overlays/prod > "$RENDER"
+          nix shell nixpkgs#python3 -c python3 - <<'EOF'
+          import os, re, sys
+          render = open(os.environ['RENDER']).read()
           errors = []
 
           # nested kustomizations must not declare images — kustomize ignores them

@@ -33,7 +33,8 @@ spec:
       terminationGracePeriodSeconds: 120
       initContainers:
       - name: volume-permissions
-        image: ghcr.io/2143-labs/tor:latest
+        image: git.2143.me/2143-labs/tor:latest
+        imagePullPolicy: IfNotPresent
         command: ["chown", "-R", "101:101", "/var/lib/tor"]
         volumeMounts:
         - name: data
@@ -42,7 +43,8 @@ spec:
           runAsUser: 0
       containers:
       - name: tor
-        image: ghcr.io/2143-labs/tor:latest
+        image: git.2143.me/2143-labs/tor:latest
+        imagePullPolicy: IfNotPresent
         command: ["tor"]
         args: ["-f", "/etc/tor/torrc"]
         # k8s sends SIGTERM, which tor treats as "exit now" (no drain).

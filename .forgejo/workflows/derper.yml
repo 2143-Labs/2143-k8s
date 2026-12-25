@@ -1,0 +1,39 @@
+name: Build and push derper
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile.derper
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 30
+    enable-openid-connect: true
+    steps:
+      - uses: actions/checkout@v7
+
+      # The job's own short-lived token is the registry password. Every job here runs as the same
+      # user, so the login goes into a job-private DOCKER_CONFIG, which the last step removes.
+      - name: Log in to git.2143.me
+        env:
+          # Authorized Integration "2143-k8s-pkg" (argo scripts/forgejo-ci-integrations.sh). Not a secret.
+          AUDIENCE: "u:35:ae104c9e-ca9b-4e50-b347-0fce86a434ad"
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker-config"; mkdir -p "$DOCKER_CONFIG"
+          echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -er .value)
+          echo "::add-mask::$jwt"
+          docker login git.2143.me -u argo-ci --password-stdin <<<"$jwt"
+
+      - name: Build and push
+        run: |
+          docker build -f Dockerfile.derper -t git.2143.me/2143-labs/derper:latest .
+          docker push git.2143.me/2143-labs/derper:latest
+
+      - name: Remove the registry login
+        if: always()
+        run: '[ -z "${DOCKER_CONFIG:-}" ] || rm -rf "$DOCKER_CONFIG"'

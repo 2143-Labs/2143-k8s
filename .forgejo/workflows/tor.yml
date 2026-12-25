@@ -1,0 +1,113 @@
+name: Build and push tor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile.tor
+  schedule:
+    # Rebuild weekly to pick up Tor APT repo updates
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 30
+    enable-openid-connect: true
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # GitHub's run numbers reached 37; Forgejo's start at 1 again.
+      - name: Choose the image tag
+        id: meta
+        run: echo "tag=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+      # The job's own short-lived token is the registry password. Every job here runs as the same
+      # user, so the login goes into a job-private DOCKER_CONFIG, which the last step removes.
+      - name: Log in to git.2143.me
+        env:
+          # Authorized Integration "2143-k8s-pkg" (argo scripts/forgejo-ci-integrations.sh). Not a secret.
+          AUDIENCE: "u:35:ae104c9e-ca9b-4e50-b347-0fce86a434ad"
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker-config"; mkdir -p "$DOCKER_CONFIG"
+          echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -er .value)
+          echo "::add-mask::$jwt"
+          docker login git.2143.me -u argo-ci --password-stdin <<<"$jwt"
+
+      - name: Build and push
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          # --no-cache: the apt-get install tor layer would otherwise be reused
+          # from the local docker store and never re-query the Tor APT repo.
+          docker build --pull --no-cache -f Dockerfile.tor \
+            -t "git.2143.me/2143-labs/tor:$TAG" \
+            -t git.2143.me/2143-labs/tor:latest .
+          docker push "git.2143.me/2143-labs/tor:$TAG"
+          docker push git.2143.me/2143-labs/tor:latest
+
+      - name: Remove the registry login
+        if: always()
+        run: '[ -z "${DOCKER_CONFIG:-}" ] || rm -rf "$DOCKER_CONFIG"'
+
+  bump-base:
+    needs: build
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 30
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      # The job token pushes to this repo; such a push starts no workflow.
+      - name: Pin the new tag in the prod overlay
+        run: |
+          set -euo pipefail
+          file=overlays/prod/kustomization.yaml
+          export GIT_AUTHOR_NAME='forgejo-actions[bot]' GIT_AUTHOR_EMAIL='forgejo-actions[bot]@noreply.git.2143.me'
+          export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+          (cd overlays/prod && nix shell nixpkgs#kustomize -c kustomize edit set image "git.2143.me/2143-labs/tor:latest=git.2143.me/2143-labs/tor:$TAG")
+          grep -qF "newTag: \"$TAG\"" "$file" || { echo "tag bump did not land in $file"; exit 1; }
+          nix shell nixpkgs#kustomize -c kustomize build overlays/prod | grep -F "image: git.2143.me/2143-labs/tor:$TAG" >/dev/null \
+            || { echo "rendered tor image is not pinned to $TAG"; exit 1; }
+          git commit -qm "chore: bump tor image to $TAG [skip ci]" -- "$file"
+          for _ in 1 2 3; do
+            git push -q origin HEAD:main && exit 0
+            git pull -q --rebase origin main
+          done
+          echo "could not push to main" >&2
+          exit 1
+
+      # A built image and a pinned tag say nothing about whether the rollout
+      # landed: on 2026-11-18 a node restart left tor-middle with no node it
+      # fits on, and every weekly run kept reporting success while the relay
+      # was down. Flux only marks prod Ready when its health checks pass, and
+      # mirrors that as a Flux/prod commit status on the bump commit, so wait
+      # for that status instead of trusting the pin alone.
+      - name: Wait for Flux to report prod converged
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          echo "waiting on the Flux/prod status for bump commit $sha"
+          status=""
+          for _ in $(seq 1 40); do
+            status=$(curl -fsS -H "Authorization: token $GITHUB_TOKEN" \
+              "https://git.2143.me/api/v1/repos/$GITHUB_REPOSITORY/commits/$sha/statuses?limit=50&sort=recentupdate" |
+              jq -r '([.[] | select(.context == "Flux/prod")][0] // {}) | "\(.status // "none"): \(.description // "")"' || true)
+            case "$status" in
+              success:*)
+                echo "Flux/prod reports $status"
+                exit 0
+                ;;
+            esac
+            sleep 15
+          done
+          echo "Flux/prod never reported success for $sha within 10 minutes (last: ${status:-no status posted})" >&2
+          exit 1
